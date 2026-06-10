@@ -1,0 +1,1785 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>نظام إدارة مختبر سلطان المالكي</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700&display=swap');
+
+  :root {
+    --blue-50: #EDF4FB;
+    --blue-100: #C9DFF5;
+    --blue-200: #A3C8EF;
+    --blue-300: #6FA9E5;
+    --blue-400: #4090D9;
+    --blue-500: #2176C9;
+    --blue-600: #1560A8;
+    --blue-700: #0D4783;
+    --blue-800: #073261;
+    --blue-900: #031F40;
+    --accent: #1560A8;
+    --accent-light: #EDF4FB;
+    --success: #1D9E75;
+    --success-light: #E1F5EE;
+    --danger: #D85A30;
+    --danger-light: #FAECE7;
+    --warning: #BA7517;
+    --warning-light: #FAEEDA;
+    --gray-50: #F7F9FB;
+    --gray-100: #EDF0F4;
+    --gray-200: #D8DCE3;
+    --gray-400: #8C95A3;
+    --gray-600: #4F5B6E;
+    --gray-800: #1E2532;
+    --shadow-sm: 0 1px 4px rgba(21,96,168,0.08);
+    --shadow-md: 0 4px 16px rgba(21,96,168,0.12);
+    --radius: 10px;
+    --radius-lg: 16px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Tajawal', 'Calibri', sans-serif;
+    background: var(--blue-50);
+    color: var(--gray-800);
+    direction: rtl;
+    min-height: 100vh;
+    font-size: 15px;
+  }
+
+  /* ===== LOGIN ===== */
+  #loginScreen {
+    position: fixed; inset: 0;
+    background: linear-gradient(135deg, var(--blue-700) 0%, var(--blue-500) 50%, var(--blue-300) 100%);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 9999;
+  }
+  .login-card {
+    background: white;
+    border-radius: var(--radius-lg);
+    padding: 3rem 2.5rem;
+    width: 380px;
+    text-align: center;
+    box-shadow: 0 24px 64px rgba(7,50,97,0.35);
+  }
+  .login-logo {
+    width: 72px; height: 72px;
+    background: var(--blue-600);
+    border-radius: 18px;
+    margin: 0 auto 1.5rem;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2rem; color: white;
+  }
+  .login-title { font-size: 1.4rem; font-weight: 700; color: var(--blue-800); margin-bottom: 0.3rem; }
+  .login-sub { font-size: 0.9rem; color: var(--gray-400); margin-bottom: 2rem; }
+  .login-input {
+    width: 100%; padding: 0.8rem 1rem;
+    border: 1.5px solid var(--gray-200);
+    border-radius: var(--radius); font-size: 1.1rem;
+    text-align: center; letter-spacing: 0.3em;
+    color: var(--blue-800); font-family: inherit;
+    margin-bottom: 1rem; transition: border 0.2s;
+    direction: ltr;
+  }
+  .login-input:focus { outline: none; border-color: var(--blue-400); }
+  .login-btn {
+    width: 100%; padding: 0.85rem;
+    background: var(--blue-600); color: white;
+    border: none; border-radius: var(--radius);
+    font-size: 1rem; font-weight: 600;
+    cursor: pointer; transition: background 0.2s;
+    font-family: inherit;
+  }
+  .login-btn:hover { background: var(--blue-700); }
+  .login-error { color: var(--danger); font-size: 0.85rem; margin-top: 0.5rem; display: none; }
+
+  /* ===== LAYOUT ===== */
+  #app { display: none; min-height: 100vh; }
+
+  .sidebar {
+    position: fixed; right: 0; top: 0; bottom: 0;
+    width: 260px;
+    background: var(--blue-800);
+    display: flex; flex-direction: column;
+    z-index: 100;
+    box-shadow: -4px 0 24px rgba(7,50,97,0.2);
+  }
+  .sidebar-header {
+    padding: 1.5rem 1.25rem 1rem;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+  }
+  .sidebar-brand {
+    display: flex; align-items: center; gap: 0.75rem;
+  }
+  .brand-icon {
+    width: 42px; height: 42px;
+    background: var(--blue-500);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.3rem; flex-shrink: 0;
+  }
+  .brand-name { color: white; font-size: 0.95rem; font-weight: 700; line-height: 1.3; }
+  .brand-sub { color: rgba(255,255,255,0.55); font-size: 0.75rem; }
+
+  .nav-section-title {
+    padding: 1.2rem 1.25rem 0.5rem;
+    font-size: 0.7rem; font-weight: 600;
+    color: rgba(255,255,255,0.35);
+    letter-spacing: 0.08em; text-transform: uppercase;
+  }
+
+  .nav-item {
+    display: flex; align-items: center; gap: 0.75rem;
+    padding: 0.65rem 1.25rem;
+    cursor: pointer;
+    border-radius: 0;
+    color: rgba(255,255,255,0.65);
+    font-size: 0.875rem;
+    transition: all 0.15s;
+    border-right: 3px solid transparent;
+    margin: 1px 0;
+    position: relative;
+  }
+  .nav-item:hover { background: rgba(255,255,255,0.07); color: white; }
+  .nav-item.active {
+    background: rgba(255,255,255,0.12);
+    color: white;
+    border-right-color: var(--blue-300);
+  }
+  .nav-icon { font-size: 1rem; width: 20px; text-align: center; flex-shrink: 0; }
+  .nav-badge {
+    margin-right: auto; margin-left: 0;
+    background: var(--blue-500);
+    color: white; font-size: 0.65rem;
+    padding: 2px 7px; border-radius: 20px;
+  }
+
+  .sidebar-footer {
+    margin-top: auto;
+    padding: 1rem 1.25rem;
+    border-top: 1px solid rgba(255,255,255,0.1);
+    font-size: 0.8rem; color: rgba(255,255,255,0.4);
+    text-align: center;
+  }
+
+  .main-content {
+    margin-right: 260px;
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+  }
+
+  .topbar {
+    background: white;
+    padding: 0.85rem 1.75rem;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--gray-200);
+    position: sticky; top: 0; z-index: 50;
+    box-shadow: var(--shadow-sm);
+  }
+  .topbar-title { font-size: 1.1rem; font-weight: 700; color: var(--blue-800); }
+  .topbar-breadcrumb { font-size: 0.8rem; color: var(--gray-400); margin-top: 1px; }
+  .topbar-actions { display: flex; gap: 0.6rem; align-items: center; }
+  .topbar-btn {
+    padding: 0.4rem 0.9rem;
+    border: 1.5px solid var(--gray-200);
+    border-radius: 8px; background: white;
+    font-size: 0.82rem; cursor: pointer;
+    color: var(--gray-600); transition: all 0.15s;
+    font-family: inherit;
+  }
+  .topbar-btn:hover { border-color: var(--blue-300); color: var(--blue-600); }
+  .topbar-btn.primary {
+    background: var(--blue-600); color: white;
+    border-color: var(--blue-600);
+  }
+  .topbar-btn.primary:hover { background: var(--blue-700); }
+  .user-avatar {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: var(--blue-100); color: var(--blue-700);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 0.85rem; cursor: pointer;
+  }
+
+  .page-body { padding: 1.75rem; flex: 1; }
+
+  /* ===== WINDOW TABS ===== */
+  .window { display: none; }
+  .window.active { display: block; }
+
+  /* ===== CARDS ===== */
+  .card {
+    background: white;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--gray-200);
+    box-shadow: var(--shadow-sm);
+    padding: 1.5rem;
+    margin-bottom: 1.25rem;
+  }
+  .card-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 1.25rem;
+  }
+  .card-title { font-size: 1rem; font-weight: 700; color: var(--blue-800); }
+  .card-subtitle { font-size: 0.8rem; color: var(--gray-400); margin-top: 2px; }
+
+  /* ===== KPI CARDS ===== */
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+  .kpi-card {
+    background: white;
+    border-radius: var(--radius);
+    border: 1px solid var(--gray-200);
+    padding: 1.25rem 1rem;
+    text-align: center;
+    box-shadow: var(--shadow-sm);
+    transition: box-shadow 0.2s;
+  }
+  .kpi-card:hover { box-shadow: var(--shadow-md); }
+  .kpi-number { font-size: 2rem; font-weight: 700; color: var(--blue-600); line-height: 1; }
+  .kpi-label { font-size: 0.8rem; color: var(--gray-400); margin-top: 0.3rem; }
+  .kpi-trend { font-size: 0.75rem; margin-top: 0.4rem; }
+  .kpi-trend.up { color: var(--success); }
+  .kpi-trend.down { color: var(--danger); }
+  .kpi-card.blue-bg { background: var(--blue-600); border-color: var(--blue-600); }
+  .kpi-card.blue-bg .kpi-number, .kpi-card.blue-bg .kpi-label { color: white; }
+  .kpi-card.success-bg { background: var(--success); border-color: var(--success); }
+  .kpi-card.success-bg .kpi-number, .kpi-card.success-bg .kpi-label { color: white; }
+
+  /* ===== TABLES ===== */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+  thead th {
+    background: var(--blue-50);
+    color: var(--blue-700);
+    font-weight: 600;
+    padding: 0.7rem 1rem;
+    border-bottom: 2px solid var(--blue-200);
+    text-align: right; white-space: nowrap;
+  }
+  tbody td {
+    padding: 0.65rem 1rem;
+    border-bottom: 1px solid var(--gray-100);
+    color: var(--gray-800);
+  }
+  tbody tr:hover { background: var(--blue-50); }
+  .badge {
+    display: inline-block; padding: 3px 10px;
+    border-radius: 20px; font-size: 0.75rem; font-weight: 600;
+  }
+  .badge-success { background: var(--success-light); color: var(--success); }
+  .badge-danger { background: var(--danger-light); color: var(--danger); }
+  .badge-blue { background: var(--blue-100); color: var(--blue-700); }
+  .badge-warning { background: var(--warning-light); color: var(--warning); }
+
+  /* ===== FILTERS ===== */
+  .filter-bar {
+    display: flex; flex-wrap: wrap; gap: 0.75rem;
+    background: var(--gray-50);
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius); padding: 1rem;
+    margin-bottom: 1.25rem;
+    align-items: flex-end;
+  }
+  .filter-group { display: flex; flex-direction: column; gap: 4px; }
+  .filter-label { font-size: 0.75rem; font-weight: 600; color: var(--gray-600); }
+  .filter-select, .filter-input {
+    padding: 0.45rem 0.75rem;
+    border: 1px solid var(--gray-200);
+    border-radius: 7px; font-size: 0.85rem;
+    color: var(--gray-800); background: white;
+    font-family: inherit; cursor: pointer;
+    transition: border 0.15s; min-width: 130px;
+  }
+  .filter-select:focus, .filter-input:focus {
+    outline: none; border-color: var(--blue-400);
+  }
+  .btn {
+    padding: 0.5rem 1.1rem;
+    border-radius: 8px; font-size: 0.875rem;
+    cursor: pointer; transition: all 0.15s;
+    font-family: inherit; font-weight: 600;
+    border: none;
+  }
+  .btn-primary { background: var(--blue-600); color: white; }
+  .btn-primary:hover { background: var(--blue-700); }
+  .btn-outline { background: white; color: var(--blue-600); border: 1.5px solid var(--blue-300); }
+  .btn-outline:hover { background: var(--blue-50); }
+  .btn-success { background: var(--success); color: white; }
+  .btn-danger { background: var(--danger); color: white; }
+  .btn-sm { padding: 0.35rem 0.8rem; font-size: 0.8rem; }
+  .btn-icon { width: 34px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+
+  /* ===== UPLOAD ZONE ===== */
+  .upload-zone {
+    border: 2px dashed var(--blue-200);
+    border-radius: var(--radius-lg);
+    padding: 3rem 2rem;
+    text-align: center;
+    background: var(--blue-50);
+    cursor: pointer; transition: all 0.2s;
+  }
+  .upload-zone:hover { border-color: var(--blue-400); background: var(--blue-100); }
+  .upload-icon { font-size: 2.5rem; margin-bottom: 1rem; }
+  .upload-text { font-size: 1rem; color: var(--blue-700); font-weight: 600; }
+  .upload-sub { font-size: 0.8rem; color: var(--gray-400); margin-top: 0.4rem; }
+
+  /* ===== FORM ELEMENTS ===== */
+  .form-group { margin-bottom: 1rem; }
+  .form-label { font-size: 0.85rem; font-weight: 600; color: var(--gray-600); margin-bottom: 5px; display: block; }
+  .form-control {
+    width: 100%; padding: 0.6rem 0.85rem;
+    border: 1.5px solid var(--gray-200);
+    border-radius: 8px; font-size: 0.9rem;
+    font-family: inherit; color: var(--gray-800);
+    transition: border 0.15s; background: white;
+  }
+  .form-control:focus { outline: none; border-color: var(--blue-400); }
+  textarea.form-control { resize: vertical; min-height: 90px; }
+
+  /* ===== PROGRESS ===== */
+  .progress-bar-wrap { background: var(--gray-100); border-radius: 20px; height: 8px; overflow: hidden; }
+  .progress-bar { height: 100%; border-radius: 20px; background: var(--blue-500); transition: width 0.4s; }
+  .progress-bar.success { background: var(--success); }
+  .progress-bar.danger { background: var(--danger); }
+
+  /* ===== CHECKLIST ===== */
+  .checklist-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1rem 1.25rem;
+    border-radius: var(--radius);
+    border: 1px solid var(--gray-200);
+    margin-bottom: 0.75rem;
+    background: white; transition: all 0.15s;
+  }
+  .checklist-item:hover { border-color: var(--blue-200); box-shadow: var(--shadow-sm); }
+  .checklist-info { display: flex; flex-direction: column; gap: 3px; }
+  .checklist-name { font-weight: 600; font-size: 0.9rem; }
+  .checklist-meta { font-size: 0.78rem; color: var(--gray-400); }
+  .toggle-group { display: flex; gap: 0.4rem; }
+  .toggle-btn {
+    padding: 0.35rem 0.85rem; border-radius: 6px;
+    font-size: 0.8rem; font-weight: 600; cursor: pointer;
+    border: 1.5px solid var(--gray-200); background: white;
+    font-family: inherit; transition: all 0.15s;
+  }
+  .toggle-btn.yes.active { background: var(--success-light); color: var(--success); border-color: var(--success); }
+  .toggle-btn.no.active { background: var(--danger-light); color: var(--danger); border-color: var(--danger); }
+  .toggle-btn:not(.active):hover { background: var(--gray-100); }
+
+  /* ===== INVENTORY ===== */
+  .inventory-product {
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius);
+    padding: 1.25rem; margin-bottom: 1rem;
+    background: white;
+  }
+  .inventory-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; }
+  .inventory-name { font-weight: 700; color: var(--blue-800); font-size: 0.95rem; }
+  .inventory-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; margin-top: 0.75rem; }
+  .inv-metric { text-align: center; background: var(--gray-50); padding: 0.6rem; border-radius: 8px; }
+  .inv-metric-val { font-size: 1.3rem; font-weight: 700; color: var(--blue-600); }
+  .inv-metric-lbl { font-size: 0.72rem; color: var(--gray-400); }
+  .stock-alert { background: var(--danger-light); color: var(--danger); }
+  .stock-ok { background: var(--success-light); color: var(--success); }
+
+  /* ===== ISO COMPLIANCE ===== */
+  .iso-clause {
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius); padding: 1rem;
+    margin-bottom: 0.75rem; background: white;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .iso-clause:hover { border-color: var(--blue-300); }
+  .iso-clause-header { display: flex; align-items: center; gap: 1rem; }
+  .iso-clause-num { font-weight: 700; color: var(--blue-700); min-width: 50px; }
+  .iso-clause-title { font-weight: 600; flex: 1; }
+  .iso-status { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; flex-shrink: 0; }
+  .iso-status.ok { background: var(--success-light); color: var(--success); }
+  .iso-status.gap { background: var(--danger-light); color: var(--danger); }
+  .iso-status.partial { background: var(--warning-light); color: var(--warning); }
+  .iso-details { padding: 0.75rem 0 0; font-size: 0.82rem; color: var(--gray-600); line-height: 1.7; display: none; }
+
+  /* ===== TIMELINE ===== */
+  .timeline-grid {
+    display: grid;
+    grid-template-columns: 180px repeat(12, 1fr);
+    gap: 0; border: 1px solid var(--gray-200);
+    border-radius: var(--radius); overflow: hidden;
+  }
+  .tg-header, .tg-label, .tg-cell {
+    padding: 0.5rem 0.4rem;
+    font-size: 0.75rem;
+    border-right: 1px solid var(--gray-100);
+    border-bottom: 1px solid var(--gray-100);
+    text-align: center;
+  }
+  .tg-header { background: var(--blue-700); color: white; font-weight: 700; font-size: 0.7rem; }
+  .tg-label { background: var(--blue-50); color: var(--blue-800); font-weight: 600; text-align: right; padding-right: 0.75rem; }
+  .tg-cell { background: white; cursor: pointer; transition: background 0.1s; }
+  .tg-cell:hover { background: var(--blue-50); }
+  .tg-cell.filled { background: var(--blue-500); }
+  .tg-cell.partial { background: var(--blue-200); }
+  .tg-cell.empty { background: white; }
+
+  /* ===== CHATBOT ===== */
+  #chatBtn {
+    position: fixed; left: 1.5rem; bottom: 1.5rem;
+    width: 56px; height: 56px; border-radius: 50%;
+    background: var(--blue-600); color: white;
+    border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.4rem;
+    box-shadow: 0 4px 20px rgba(21,96,168,0.4);
+    transition: all 0.2s; z-index: 200;
+  }
+  #chatBtn:hover { transform: scale(1.08); background: var(--blue-700); }
+  #chatPanel {
+    position: fixed; left: 1.5rem; bottom: 5.5rem;
+    width: 360px; max-height: 520px;
+    background: white; border-radius: var(--radius-lg);
+    border: 1px solid var(--gray-200);
+    box-shadow: 0 16px 48px rgba(7,50,97,0.18);
+    display: none; flex-direction: column;
+    z-index: 200;
+    overflow: hidden;
+  }
+  #chatPanel.open { display: flex; }
+  .chat-header {
+    background: var(--blue-700); color: white;
+    padding: 1rem 1.25rem;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .chat-header-info { display: flex; align-items: center; gap: 0.75rem; }
+  .chat-avatar {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: var(--blue-400);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem;
+  }
+  .chat-title { font-weight: 700; font-size: 0.95rem; }
+  .chat-status { font-size: 0.72rem; opacity: 0.75; }
+  .chat-close { background: none; border: none; color: white; cursor: pointer; font-size: 1.2rem; opacity: 0.7; }
+  .chat-messages {
+    flex: 1; overflow-y: auto;
+    padding: 1rem; display: flex;
+    flex-direction: column; gap: 0.75rem;
+    background: var(--gray-50);
+  }
+  .chat-msg {
+    max-width: 85%;
+    padding: 0.65rem 0.9rem;
+    border-radius: 12px;
+    font-size: 0.85rem; line-height: 1.5;
+  }
+  .chat-msg.bot {
+    background: white; border: 1px solid var(--gray-200);
+    align-self: flex-end; border-bottom-right-radius: 4px;
+    color: var(--gray-800);
+  }
+  .chat-msg.user {
+    background: var(--blue-600); color: white;
+    align-self: flex-start; border-bottom-left-radius: 4px;
+  }
+  .chat-input-area {
+    padding: 0.75rem;
+    border-top: 1px solid var(--gray-200);
+    display: flex; gap: 0.5rem;
+    background: white;
+  }
+  .chat-input {
+    flex: 1; padding: 0.5rem 0.75rem;
+    border: 1.5px solid var(--gray-200);
+    border-radius: 20px; font-size: 0.85rem;
+    font-family: inherit; direction: rtl;
+  }
+  .chat-input:focus { outline: none; border-color: var(--blue-400); }
+  .chat-send {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: var(--blue-600); color: white;
+    border: none; cursor: pointer; font-size: 1rem;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .chat-typing { display: flex; gap: 4px; align-items: center; padding: 0.65rem 0.9rem; }
+  .typing-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--blue-300); animation: typing 1.2s infinite; }
+  .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes typing { 0%,60%,100% { transform: translateY(0); } 30% { transform: translateY(-5px); } }
+
+  /* ===== REMARKS ===== */
+  .remark-pinned {
+    background: #FFFBEA;
+    border: 1px solid #E8D87A;
+    border-radius: var(--radius); padding: 0.85rem 1rem;
+    margin-bottom: 0.75rem; position: relative;
+    font-size: 0.875rem;
+  }
+  .remark-target { font-size: 0.75rem; color: var(--warning); font-weight: 700; margin-bottom: 4px; }
+  .remark-delete {
+    position: absolute; top: 0.6rem; left: 0.75rem;
+    background: none; border: none; cursor: pointer;
+    color: var(--gray-400); font-size: 1rem; font-family: inherit;
+  }
+
+  /* ===== CHART TOGGLE ===== */
+  .chart-toggle {
+    display: flex; background: var(--gray-100);
+    border-radius: 8px; padding: 3px;
+    width: fit-content; gap: 2px;
+  }
+  .chart-toggle-btn {
+    padding: 0.3rem 0.9rem; border-radius: 6px;
+    font-size: 0.8rem; border: none; cursor: pointer;
+    font-family: inherit; font-weight: 600;
+    color: var(--gray-400); background: transparent;
+    transition: all 0.15s;
+  }
+  .chart-toggle-btn.active { background: white; color: var(--blue-700); box-shadow: var(--shadow-sm); }
+
+  /* ===== SECTION DIVIDER ===== */
+  .section-title {
+    font-size: 0.7rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.1em;
+    color: var(--gray-400); margin: 1.5rem 0 0.75rem;
+    display: flex; align-items: center; gap: 0.5rem;
+  }
+  .section-title::before {
+    content: ''; flex: 1; height: 1px; background: var(--gray-200);
+  }
+
+  /* ===== SCROLLBAR ===== */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--blue-200); border-radius: 10px; }
+
+  /* ===== GRID HELPERS ===== */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.25rem; }
+  @media (max-width: 900px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+  /* ===== MONTH TABS ===== */
+  .month-tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1.25rem; }
+  .month-tab {
+    padding: 0.35rem 0.85rem; border-radius: 6px;
+    font-size: 0.78rem; font-weight: 700; cursor: pointer;
+    border: 1.5px solid var(--gray-200); background: white;
+    color: var(--gray-600); transition: all 0.15s; font-family: inherit;
+  }
+  .month-tab.active { background: var(--blue-600); color: white; border-color: var(--blue-600); }
+  .month-tab:hover:not(.active) { border-color: var(--blue-300); color: var(--blue-600); }
+</style>
+</head>
+<body>
+
+<!-- ==================== LOGIN SCREEN ==================== -->
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="login-logo">🔬</div>
+    <h1 class="login-title">نظام إدارة المختبر</h1>
+    <p class="login-sub">سلطان المالكي — مختبر الأحياء الدقيقة وفحص المياه</p>
+    <input type="password" class="login-input" id="passInput" placeholder="• • • • • •" maxlength="6" autocomplete="current-password" />
+    <button class="login-btn" onclick="doLogin()">دخول إلى النظام</button>
+    <p class="login-error" id="loginError">رمز الدخول غير صحيح. حاول مرة أخرى.</p>
+  </div>
+</div>
+
+<!-- ==================== MAIN APP ==================== -->
+<div id="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-brand">
+        <div class="brand-icon">🔬</div>
+        <div>
+          <div class="brand-name">سلطان المالكي</div>
+          <div class="brand-sub">نظام LIMS المتكامل</div>
+        </div>
+      </div>
+    </div>
+    <div style="overflow-y:auto; flex:1;">
+      <div class="nav-section-title">النوافذ الرئيسية</div>
+      <div class="nav-item active" onclick="showWindow('w1', this)">
+        <span class="nav-icon">📤</span> رفع البيانات والفلترة
+      </div>
+      <div class="nav-item" onclick="showWindow('w2', this)">
+        <span class="nav-icon">📊</span> التقارير والرسوم البيانية
+      </div>
+      <div class="nav-item" onclick="showWindow('w3', this)">
+        <span class="nav-icon">✅</span> مؤشرات الجودة والسلامة
+      </div>
+      <div class="nav-item" onclick="showWindow('w4', this)">
+        <span class="nav-icon">📅</span> الخطة السنوية للمختبر
+      </div>
+      <div class="nav-item" onclick="showWindow('w5', this)">
+        <span class="nav-icon">🧫</span> خطة جودة مختبر البكتيريا
+      </div>
+      <div class="nav-item" onclick="showWindow('w6', this)">
+        <span class="nav-icon">🏅</span> أيزو 17025 والامتثال
+      </div>
+      <div class="nav-item" onclick="showWindow('w7', this)">
+        <span class="nav-icon">📦</span> المخزون الذكي
+      </div>
+      <div class="nav-item" onclick="showWindow('w8', this)">
+        <span class="nav-icon">📝</span> ملاحظات الإدارة
+      </div>
+    </div>
+    <div class="sidebar-footer">
+      الإصدار 1.0.0 — Quality 4.0<br>
+      &copy; 2025 سلطان المالكي
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main-content">
+    <header class="topbar">
+      <div>
+        <div class="topbar-title" id="topbarTitle">رفع البيانات والفلترة</div>
+        <div class="topbar-breadcrumb">لوحة التحكم / <span id="topbarSub">Window 1</span></div>
+      </div>
+      <div class="topbar-actions">
+        <button class="topbar-btn" onclick="exportPDF()">⬇ تصدير PDF</button>
+        <button class="topbar-btn primary" onclick="exportExcel()">📤 تصدير Excel</button>
+        <div class="user-avatar" title="سلطان المالكي">سم</div>
+      </div>
+    </header>
+
+    <div class="page-body">
+
+      <!-- ===== WINDOW 1: Data Upload ===== -->
+      <div class="window active" id="w1">
+        <div class="kpi-grid">
+          <div class="kpi-card blue-bg">
+            <div class="kpi-number" id="kpi-total">0</div>
+            <div class="kpi-label">إجمالي العينات</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-number" style="color:var(--success)" id="kpi-sat">0</div>
+            <div class="kpi-label">مرضية</div>
+            <div class="kpi-trend up" id="kpi-sat-pct">—</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-number" style="color:var(--danger)" id="kpi-unsat">0</div>
+            <div class="kpi-label">غير مرضية</div>
+            <div class="kpi-trend down" id="kpi-unsat-pct">—</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-number" id="kpi-shifts">3</div>
+            <div class="kpi-label">الشفتات النشطة</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">رفع ملف Excel الشهري</div>
+              <div class="card-subtitle">بيانات نتائج الأحياء الدقيقة للشفتات الثلاث</div>
+            </div>
+          </div>
+          <div style="display:flex; gap:1rem; align-items:flex-end; flex-wrap:wrap; margin-bottom:1.25rem;">
+            <div class="filter-group">
+              <label class="filter-label">الشهر المستهدف</label>
+              <select class="filter-select" id="monthSelect" style="min-width:160px;">
+                <option value="JAN">JAN — يناير</option>
+                <option value="FEB">FEB — فبراير</option>
+                <option value="MAR">MAR — مارس</option>
+                <option value="APR">APR — أبريل</option>
+                <option value="MAY">MAY — مايو</option>
+                <option value="JUN">JUN — يونيو</option>
+                <option value="JUL">JUL — يوليو</option>
+                <option value="AUG">AUG — أغسطس</option>
+                <option value="SEP">SEP — سبتمبر</option>
+                <option value="OCT">OCT — أكتوبر</option>
+                <option value="NOV">NOV — نوفمبر</option>
+                <option value="DEC">DEC — ديسمبر</option>
+              </select>
+            </div>
+            <div>
+              <label class="filter-label">ملف البيانات</label>
+              <div>
+                <input type="file" id="excelFile" accept=".xlsx,.xls,.csv" style="display:none;" onchange="handleFileUpload(this)">
+                <button class="btn btn-outline" onclick="document.getElementById('excelFile').click()">📂 اختر ملف Excel</button>
+                <button class="btn btn-primary" onclick="loadSampleData()" style="margin-right:0.5rem;">تحميل بيانات تجريبية</button>
+              </div>
+            </div>
+          </div>
+          <div class="upload-zone" onclick="document.getElementById('excelFile').click()">
+            <div class="upload-icon">📊</div>
+            <div class="upload-text">اسحب وأفلت ملف Excel هنا</div>
+            <div class="upload-sub">يدعم: .xlsx / .xls / .csv — الحد الأقصى 50 ميجابايت</div>
+          </div>
+        </div>
+
+        <div class="card" id="dataTableCard" style="display:none;">
+          <div class="card-header">
+            <div>
+              <div class="card-title">جدول البيانات التفصيلي</div>
+              <div class="card-subtitle" id="dataTableSubtitle">0 سجل</div>
+            </div>
+            <div style="display:flex;gap:0.5rem;">
+              <button class="btn btn-outline btn-sm" onclick="clearFilters()">مسح الفلاتر</button>
+              <button class="btn btn-primary btn-sm" onclick="applyFilters()">تطبيق</button>
+            </div>
+          </div>
+          <div class="filter-bar">
+            <div class="filter-group">
+              <label class="filter-label">نوع التحليل</label>
+              <select class="filter-select" id="f-analysis"><option value="">الكل</option></select>
+            </div>
+            <div class="filter-group">
+              <label class="filter-label">نوع العينة</label>
+              <select class="filter-select" id="f-sample"><option value="">الكل</option></select>
+            </div>
+            <div class="filter-group">
+              <label class="filter-label">الشفت</label>
+              <select class="filter-select" id="f-shift">
+                <option value="">الكل</option>
+                <option>1</option><option>2</option><option>3</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label class="filter-label">التاريخ</label>
+              <input type="date" class="filter-input" id="f-date">
+            </div>
+            <div class="filter-group">
+              <label class="filter-label">الحالة</label>
+              <select class="filter-select" id="f-status">
+                <option value="">الكل</option>
+                <option value="مرضية">مرضية</option>
+                <option value="غير مرضية">غير مرضية</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table id="dataTable">
+              <thead>
+                <tr>
+                  <th>#</th><th>التاريخ</th><th>الشفت</th>
+                  <th>نوع العينة</th><th>نوع التحليل</th>
+                  <th>النتيجة</th><th>الحد المسموح</th><th>الحالة</th>
+                </tr>
+              </thead>
+              <tbody id="dataTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== WINDOW 2: Reports & Analytics ===== -->
+      <div class="window" id="w2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">فلاتر التقرير المتقدمة</div>
+            </div>
+            <div style="display:flex;gap:0.5rem;">
+              <button class="btn btn-outline btn-sm" onclick="exportReport('pdf')">📄 PDF</button>
+              <button class="btn btn-outline btn-sm" onclick="exportReport('docx')">📝 Word</button>
+              <button class="btn btn-primary btn-sm" onclick="exportReport('pptx')">📊 PowerPoint</button>
+            </div>
+          </div>
+          <div class="filter-bar">
+            <div class="filter-group">
+              <label class="filter-label">من تاريخ</label>
+              <input type="date" class="filter-input" id="r-from">
+            </div>
+            <div class="filter-group">
+              <label class="filter-label">إلى تاريخ</label>
+              <input type="date" class="filter-input" id="r-to">
+            </div>
+            <div class="filter-group">
+              <label class="filter-label">الشهر</label>
+              <select class="filter-select" id="r-month">
+                <option value="">كل الأشهر</option>
+                <option>JAN</option><option>FEB</option><option>MAR</option><option>APR</option>
+                <option>MAY</option><option>JUN</option><option>JUL</option><option>AUG</option>
+                <option>SEP</option><option>OCT</option><option>NOV</option><option>DEC</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label class="filter-label">الحالة</label>
+              <select class="filter-select">
+                <option>كل الحالات</option>
+                <option>مرضية</option><option>غير مرضية</option>
+              </select>
+            </div>
+            <button class="btn btn-primary" style="align-self:flex-end;">تطبيق الفلتر</button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">نسبة المرضية مقابل غير المرضية</div>
+              <div class="chart-toggle">
+                <button class="chart-toggle-btn active" onclick="toggleChart('mainChart','bar',this)">أعمدة</button>
+                <button class="chart-toggle-btn" onclick="toggleChart('mainChart','line',this)">خطوط</button>
+              </div>
+            </div>
+            <div style="position:relative;height:260px;">
+              <canvas id="mainChart" role="img" aria-label="رسم بياني لنسب العينات">بيانات نسب العينات الشهرية</canvas>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">توزيع أنواع التحليل</div>
+            </div>
+            <div style="position:relative;height:260px;">
+              <canvas id="analysisChart" role="img" aria-label="توزيع أنواع التحليل">بيانات توزيع التحليل</canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">أداء الشفتات الثلاث</div>
+            <div class="chart-toggle">
+              <button class="chart-toggle-btn active" onclick="toggleChart('shiftChart','bar',this)">أعمدة</button>
+              <button class="chart-toggle-btn" onclick="toggleChart('shiftChart','line',this)">خطوط</button>
+            </div>
+          </div>
+          <div style="position:relative;height:240px;">
+            <canvas id="shiftChart" role="img" aria-label="أداء الشفتات">بيانات أداء الشفتات الثلاث</canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== WINDOW 3: Quality KPIs ===== -->
+      <div class="window" id="w3">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-number" style="color:var(--blue-600);" id="kpi-q-score">—</div>
+            <div class="kpi-label">نقاط الجودة الكلية</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-number" style="color:var(--success);" id="kpi-q-yes">0</div>
+            <div class="kpi-label">بنود نعم ✓</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-number" style="color:var(--danger);" id="kpi-q-no">0</div>
+            <div class="kpi-label">بنود لا ✗</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">قائمة التحقق الشهرية — مؤشرات الجودة والسلامة</div>
+              <div class="card-subtitle">الإجابة "نعم" هي الإجابة الإيجابية المرغوبة دائماً</div>
+            </div>
+            <div style="display:flex;gap:0.5rem;align-items:center;">
+              <select class="filter-select" id="kpiMonthSel" onchange="updateKPIMonth()">
+                <option>JAN</option><option>FEB</option><option>MAR</option><option>APR</option>
+                <option>MAY</option><option>JUN</option><option>JUL</option><option>AUG</option>
+                <option>SEP</option><option>OCT</option><option>NOV</option><option>DEC</option>
+              </select>
+              <button class="btn btn-primary btn-sm" onclick="saveKPIs()">💾 حفظ</button>
+            </div>
+          </div>
+          <div id="kpiList"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">الأداء السنوي للمؤشرات</div>
+          </div>
+          <div style="position:relative;height:280px;">
+            <canvas id="kpiChart" role="img" aria-label="أداء مؤشرات الجودة السنوي">بيانات المؤشرات السنوية</canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== WINDOW 4: Annual Lab Plan ===== -->
+      <div class="window" id="w4">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">رفع الخطة السنوية</div>
+          </div>
+          <div style="display:flex;gap:1rem;align-items:flex-end;flex-wrap:wrap;margin-bottom:1rem;">
+            <div>
+              <input type="file" id="annualPlanFile" accept=".xlsx,.xls" style="display:none;" onchange="handleAnnualPlan(this)">
+              <button class="btn btn-outline" onclick="document.getElementById('annualPlanFile').click()">📂 رفع ملف الخطة السنوية</button>
+              <button class="btn btn-primary" onclick="loadDemoAnnualPlan()" style="margin-right:0.5rem;">عرض خطة تجريبية</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" id="annualPlanCard">
+          <div class="card-header">
+            <div class="card-title">الخطة السنوية — جدول الأشهر الاثني عشر</div>
+            <div class="card-subtitle">خطة أخذ العينات والفحوصات لعام 2025</div>
+          </div>
+          <div class="timeline-grid" id="annualTimeline"></div>
+          <div style="margin-top:1rem;display:flex;gap:1rem;flex-wrap:wrap;">
+            <span style="display:flex;align-items:center;gap:5px;font-size:0.78rem;color:var(--gray-600);">
+              <span style="width:14px;height:14px;border-radius:3px;background:var(--blue-500);display:inline-block;"></span> مجدول
+            </span>
+            <span style="display:flex;align-items:center;gap:5px;font-size:0.78rem;color:var(--gray-600);">
+              <span style="width:14px;height:14px;border-radius:3px;background:var(--blue-200);display:inline-block;"></span> جزئي
+            </span>
+            <span style="display:flex;align-items:center;gap:5px;font-size:0.78rem;color:var(--gray-600);">
+              <span style="width:14px;height:14px;border-radius:3px;background:var(--gray-100);border:1px solid var(--gray-200);display:inline-block;"></span> غير مجدول
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== WINDOW 5: Bacterial Lab Quality Plan ===== -->
+      <div class="window" id="w5">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">خطة الجودة — مختبر البكتيريا</div>
+            <div class="card-subtitle">يمكن التعديل والتحديث المباشر لكل بند</div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="addQualityItem()" style="margin-bottom:1rem;">+ إضافة بند جديد</button>
+          <div id="qualityPlanList"></div>
+        </div>
+      </div>
+
+      <!-- ===== WINDOW 6: ISO 17025 ===== -->
+      <div class="window" id="w6">
+        <div class="kpi-grid">
+          <div class="kpi-card success-bg">
+            <div class="kpi-number">7</div>
+            <div class="kpi-label">بنود مستوفاة</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-number" style="color:var(--warning)">3</div>
+            <div class="kpi-label">بنود جزئية</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-number" style="color:var(--danger)">2</div>
+            <div class="kpi-label">فجوات مكتشفة</div>
+          </div>
+          <div class="kpi-card blue-bg">
+            <div class="kpi-number">58%</div>
+            <div class="kpi-label">الامتثال الكلي</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><div class="card-title">بنود المعيار ISO/IEC 17025</div></div>
+            <div id="isoClausesList"></div>
+          </div>
+          <div class="card" id="isoSidebar">
+            <div class="card-header"><div class="card-title">شرح البنود الأيزو</div></div>
+            <div id="isoSidebarContent" style="font-size:0.875rem;color:var(--gray-600);line-height:1.8;">
+              <p style="color:var(--gray-400);text-align:center;margin-top:2rem;">انقر على أي بند من القائمة لعرض التفاصيل والشرح</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== WINDOW 7: Inventory ===== -->
+      <div class="window" id="w7">
+        <div class="kpi-grid">
+          <div class="kpi-card blue-bg">
+            <div class="kpi-number">7</div>
+            <div class="kpi-label">منتج تحت المراقبة</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-number" style="color:var(--danger)" id="inv-low">2</div>
+            <div class="kpi-label">منخفض المخزون</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-number" style="color:var(--success)" id="inv-ok">5</div>
+            <div class="kpi-label">مخزون كافٍ</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">IDEXX — اختبارات الكشف المتخصصة</div>
+            <div class="card-subtitle">المقارنة بين الاستهلاك المتوقع والفعلي</div>
+          </div>
+          <div id="idexxProducts"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Sartorius — اختبارات الترشيح</div>
+          </div>
+          <div id="sartoriusProducts"></div>
+        </div>
+      </div>
+
+      <!-- ===== WINDOW 8: Management Remarks ===== -->
+      <div class="window" id="w8">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">إضافة ملاحظة إدارية</div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">النافذة المستهدفة</label>
+              <select class="form-control" id="rem-window" onchange="updateSubSections()">
+                <option value="">— اختر النافذة —</option>
+                <option value="w1">رفع البيانات والفلترة</option>
+                <option value="w2">التقارير والرسوم البيانية</option>
+                <option value="w3">مؤشرات الجودة والسلامة</option>
+                <option value="w4">الخطة السنوية للمختبر</option>
+                <option value="w5">خطة جودة مختبر البكتيريا</option>
+                <option value="w6">أيزو 17025 والامتثال</option>
+                <option value="w7">المخزون الذكي</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">القسم الفرعي</label>
+              <select class="form-control" id="rem-section">
+                <option>— اختر القسم —</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">نص الملاحظة</label>
+              <textarea class="form-control" id="rem-text" placeholder="اكتب ملاحظة أو توجيه إداري هنا..."></textarea>
+            </div>
+            <div style="display:flex;gap:0.75rem;">
+              <button class="btn btn-primary" onclick="saveRemark()">💾 حفظ الملاحظة</button>
+              <button class="btn btn-outline" onclick="clearRemarkForm()">مسح</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">الملاحظات المحفوظة</div>
+              <div class="card-subtitle" id="remCount">0 ملاحظة</div>
+            </div>
+            <div id="remarksList">
+              <p style="color:var(--gray-400);text-align:center;padding:2rem;">لا توجد ملاحظات محفوظة بعد</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /page-body -->
+  </main><!-- /main-content -->
+</div><!-- /app -->
+
+<!-- ===== CHATBOT ===== -->
+<button id="chatBtn" onclick="toggleChat()" title="المساعد الذكي">🤖</button>
+<div id="chatPanel">
+  <div class="chat-header">
+    <div class="chat-header-info">
+      <div class="chat-avatar">🤖</div>
+      <div>
+        <div class="chat-title">المساعد الذكي للمختبر</div>
+        <div class="chat-status">متصل — يعمل بالذكاء الاصطناعي</div>
+      </div>
+    </div>
+    <button class="chat-close" onclick="toggleChat()">✕</button>
+  </div>
+  <div class="chat-messages" id="chatMessages">
+    <div class="chat-msg bot">مرحباً! أنا مساعدك الذكي المتخصص في الأحياء الدقيقة ومعايير ISO 17025. يمكنني الإجابة على أسئلتك حول بيانات المختبر والامتثال للمعايير. كيف يمكنني مساعدتك؟</div>
+  </div>
+  <div style="padding:0.5rem 1rem;background:white;border-top:1px solid var(--gray-100);">
+    <div style="display:flex;flex-wrap:wrap;gap:0.4rem;">
+      <button class="btn btn-outline btn-sm" onclick="sendQuick('ما هو معدل الامتثال لـ ISO 17025؟')">📊 معدل الامتثال</button>
+      <button class="btn btn-outline btn-sm" onclick="sendQuick('ما مستوى المخزون الحالي؟')">📦 المخزون</button>
+      <button class="btn btn-outline btn-sm" onclick="sendQuick('اشرح متطلبات ISO 17025')">📋 ISO 17025</button>
+    </div>
+  </div>
+  <div class="chat-input-area">
+    <input type="text" class="chat-input" id="chatInput" placeholder="اسأل عن البيانات أو المعايير..." onkeydown="if(event.key==='Enter')sendChat()">
+    <button class="chat-send" onclick="sendChat()">↑</button>
+  </div>
+</div>
+
+<script>
+// ==================== AUTH ====================
+function doLogin() {
+  const val = document.getElementById('passInput').value;
+  if (val === '112233') {
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('app').style.display = 'flex';
+    initApp();
+  } else {
+    document.getElementById('loginError').style.display = 'block';
+    document.getElementById('passInput').value = '';
+    document.getElementById('passInput').focus();
+  }
+}
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('passInput').addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+});
+
+// ==================== NAVIGATION ====================
+const WINDOW_TITLES = {
+  w1: ['رفع البيانات والفلترة', 'Window 1'],
+  w2: ['التقارير والرسوم البيانية', 'Window 2'],
+  w3: ['مؤشرات الجودة والسلامة', 'Window 3'],
+  w4: ['الخطة السنوية للمختبر', 'Window 4'],
+  w5: ['خطة جودة مختبر البكتيريا', 'Window 5'],
+  w6: ['أيزو 17025 والامتثال', 'Window 6'],
+  w7: ['المخزون الذكي', 'Window 7'],
+  w8: ['ملاحظات الإدارة', 'Window 8'],
+};
+function showWindow(id, el) {
+  document.querySelectorAll('.window').forEach(w => w.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  el.classList.add('active');
+  document.getElementById('topbarTitle').textContent = WINDOW_TITLES[id][0];
+  document.getElementById('topbarSub').textContent = WINDOW_TITLES[id][1];
+}
+
+// ==================== GLOBAL STATE ====================
+let allData = [];
+let filteredData = [];
+let kpiData = {};
+let remarks = [];
+let mainChartInstance, analysisChartInstance, shiftChartInstance, kpiChartInstance;
+let inventoryData = {};
+
+// ==================== INIT ====================
+function initApp() {
+  initKPIs();
+  buildKPIChart();
+  buildReportCharts();
+  buildAnnualTimeline();
+  buildISOClauses();
+  buildInventory();
+  buildQualityPlan();
+}
+
+// ==================== W1: DATA UPLOAD ====================
+function loadSampleData() {
+  const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+  const analyses = ['HPC','Colilert','Enterolert','Pseudolert','TTC','Endo','Azide'];
+  const samples = ['مياه شرب','مياه معالجة','مياه خام','مياه صرف معالج','عينة بيئية'];
+  allData = [];
+  const month = document.getElementById('monthSelect').value;
+  const monthIdx = months.indexOf(month);
+  const year = 2025;
+  for (let d = 1; d <= 28; d++) {
+    for (let s = 1; s <= 3; s++) {
+      const analysis = analyses[Math.floor(Math.random() * analyses.length)];
+      const sample = samples[Math.floor(Math.random() * samples.length)];
+      const result = Math.floor(Math.random() * 500);
+      const limit = 200;
+      const status = result <= limit ? 'مرضية' : 'غير مرضية';
+      allData.push({ date: `${year}-${String(monthIdx+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`, shift: s, sample, analysis, result, limit, status });
+    }
+  }
+  populateFilterDropdowns();
+  filteredData = [...allData];
+  renderTable(filteredData);
+  updateKPICards(filteredData);
+  document.getElementById('dataTableCard').style.display = 'block';
+}
+
+function handleFileUpload(input) {
+  if (!input.files[0]) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const wb = XLSX.read(e.target.result, {type:'array'});
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const json = XLSX.utils.sheet_to_json(ws, {defval:''});
+      allData = json.map(r => ({
+        date: r['التاريخ'] || r['Date'] || '',
+        shift: r['الشفت'] || r['Shift'] || '',
+        sample: r['نوع العينة'] || r['Sample'] || '',
+        analysis: r['نوع التحليل'] || r['Analysis'] || '',
+        result: r['النتيجة'] || r['Result'] || '',
+        limit: r['الحد المسموح'] || r['Limit'] || '',
+        status: r['الحالة'] || r['Status'] || 'مرضية'
+      }));
+      populateFilterDropdowns();
+      filteredData = [...allData];
+      renderTable(filteredData);
+      updateKPICards(filteredData);
+      document.getElementById('dataTableCard').style.display = 'block';
+    } catch(err) { alert('خطأ في قراءة الملف. تأكد من صيغة البيانات.'); }
+  };
+  reader.readAsArrayBuffer(input.files[0]);
+}
+
+function populateFilterDropdowns() {
+  const analyses = [...new Set(allData.map(r => r.analysis))].filter(Boolean);
+  const samples = [...new Set(allData.map(r => r.sample))].filter(Boolean);
+  const fa = document.getElementById('f-analysis');
+  const fs = document.getElementById('f-sample');
+  fa.innerHTML = '<option value="">الكل</option>' + analyses.map(a=>`<option>${a}</option>`).join('');
+  fs.innerHTML = '<option value="">الكل</option>' + samples.map(s=>`<option>${s}</option>`).join('');
+}
+
+function applyFilters() {
+  const analysis = document.getElementById('f-analysis').value;
+  const sample = document.getElementById('f-sample').value;
+  const shift = document.getElementById('f-shift').value;
+  const date = document.getElementById('f-date').value;
+  const status = document.getElementById('f-status').value;
+  filteredData = allData.filter(r => {
+    if (analysis && r.analysis !== analysis) return false;
+    if (sample && r.sample !== sample) return false;
+    if (shift && String(r.shift) !== shift) return false;
+    if (date && r.date !== date) return false;
+    if (status && r.status !== status) return false;
+    return true;
+  });
+  renderTable(filteredData);
+  updateKPICards(filteredData);
+}
+
+function clearFilters() {
+  ['f-analysis','f-sample','f-shift','f-date','f-status'].forEach(id => {
+    const el = document.getElementById(id);
+    el.value = el.tagName === 'SELECT' ? '' : '';
+  });
+  filteredData = [...allData];
+  renderTable(filteredData);
+  updateKPICards(filteredData);
+}
+
+function renderTable(data) {
+  const tbody = document.getElementById('dataTableBody');
+  document.getElementById('dataTableSubtitle').textContent = `${data.length} سجل`;
+  tbody.innerHTML = data.slice(0, 200).map((r, i) => `
+    <tr>
+      <td>${i+1}</td>
+      <td>${r.date}</td>
+      <td><span class="badge badge-blue">شفت ${r.shift}</span></td>
+      <td>${r.sample}</td>
+      <td>${r.analysis}</td>
+      <td style="font-weight:600">${r.result}</td>
+      <td>${r.limit}</td>
+      <td><span class="badge ${r.status==='مرضية'?'badge-success':'badge-danger'}">${r.status}</span></td>
+    </tr>`).join('');
+}
+
+function updateKPICards(data) {
+  const sat = data.filter(r => r.status === 'مرضية').length;
+  const unsat = data.length - sat;
+  document.getElementById('kpi-total').textContent = data.length;
+  document.getElementById('kpi-sat').textContent = sat;
+  document.getElementById('kpi-unsat').textContent = unsat;
+  document.getElementById('kpi-sat-pct').textContent = data.length ? `${Math.round(sat/data.length*100)}%` : '—';
+  document.getElementById('kpi-unsat-pct').textContent = data.length ? `${Math.round(unsat/data.length*100)}%` : '—';
+}
+
+// ==================== W2: CHARTS ====================
+const MONTHS_EN = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+
+function buildReportCharts() {
+  const sat = [88,82,91,85,79,93,87,90,84,88,76,92];
+  const unsat = [12,18,9,15,21,7,13,10,16,12,24,8];
+
+  if (mainChartInstance) mainChartInstance.destroy();
+  mainChartInstance = new Chart(document.getElementById('mainChart'), {
+    type: 'bar',
+    data: {
+      labels: MONTHS_EN,
+      datasets: [
+        { label: 'مرضية', data: sat, backgroundColor: '#1D9E75', borderRadius: 4 },
+        { label: 'غير مرضية', data: unsat, backgroundColor: '#D85A30', borderRadius: 4 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: true, position: 'top', labels: { font: { family: 'Tajawal' }, padding: 16 } },
+        tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y}%` } }
+      },
+      scales: { x: { grid: { display: false } }, y: { beginAtZero: true, max: 110, ticks: { callback: v => v+'%' } } }
+    }
+  });
+
+  if (analysisChartInstance) analysisChartInstance.destroy();
+  analysisChartInstance = new Chart(document.getElementById('analysisChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['HPC','Colilert','Enterolert','Pseudolert','TTC','Endo','Azide'],
+      datasets: [{ data: [22,18,14,12,15,10,9], backgroundColor: ['#1560A8','#2176C9','#4090D9','#6FA9E5','#1D9E75','#BA7517','#D85A30'], borderWidth: 2, borderColor: '#fff' }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { font: { family: 'Tajawal' }, padding: 10, boxWidth: 12 } } } }
+  });
+
+  if (shiftChartInstance) shiftChartInstance.destroy();
+  shiftChartInstance = new Chart(document.getElementById('shiftChart'), {
+    type: 'bar',
+    data: {
+      labels: MONTHS_EN,
+      datasets: [
+        { label: 'شفت 1', data: [42,38,45,40,35,48,43,46,39,44,37,49], backgroundColor: '#1560A8', borderRadius: 4 },
+        { label: 'شفت 2', data: [38,42,40,38,41,39,44,40,42,38,35,43], backgroundColor: '#4090D9', borderRadius: 4 },
+        { label: 'شفت 3', data: [35,38,36,40,37,39,35,42,38,36,33,40], backgroundColor: '#A3C8EF', borderRadius: 4 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: true, position: 'top', labels: { font: { family: 'Tajawal' }, padding: 14 } } },
+      scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true } }
+    }
+  });
+}
+
+function toggleChart(canvasId, type, btn) {
+  btn.closest('.chart-toggle').querySelectorAll('.chart-toggle-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  let inst = canvasId === 'mainChart' ? mainChartInstance : (canvasId === 'shiftChart' ? shiftChartInstance : null);
+  if (inst) { inst.config.type = type; inst.update(); }
+}
+
+function exportReport(type) {
+  alert(`جارٍ إنشاء تقرير ${type.toUpperCase()}...\nهذه الميزة تتطلب تكاملاً مع مكتبة خادم لإنشاء الملفات.`);
+}
+
+// ==================== W3: KPIs ====================
+const KPI_ITEMS = [
+  { id:'kpi1', name:'الملاحظات المتعلقة بالجودة', desc:'هل تم رصد جميع الملاحظات المتعلقة بالجودة وتوثيقها؟' },
+  { id:'kpi2', name:'حالات الرفض والإيقاف للمنتجات', desc:'هل لم تحدث أي حالات رفض أو إيقاف للمنتجات؟' },
+  { id:'kpi3', name:'اكتمال السجلات اليومية', desc:'هل اكتملت جميع السجلات اليومية بشكل صحيح؟' },
+  { id:'kpi4', name:'اكتمال سجلات الجودة', desc:'هل اكتملت جميع سجلات الجودة وتم مراجعتها؟' },
+  { id:'kpi5', name:'حوادث الجودة أو السلامة', desc:'هل لم تحدث أي حوادث جودة أو سلامة هذا الشهر؟' },
+];
+
+function initKPIs() {
+  MONTHS_EN.forEach(m => {
+    kpiData[m] = {};
+    KPI_ITEMS.forEach(k => { kpiData[m][k.id] = null; });
+  });
+  renderKPIList('JAN');
+  updateKPIScores();
+}
+
+function renderKPIList(month) {
+  const container = document.getElementById('kpiList');
+  container.innerHTML = KPI_ITEMS.map(item => `
+    <div class="checklist-item">
+      <div class="checklist-info">
+        <div class="checklist-name">${item.name}</div>
+        <div class="checklist-meta">${item.desc}</div>
+      </div>
+      <div class="toggle-group">
+        <button class="toggle-btn yes ${kpiData[month]?.[item.id]===true?'active':''}"
+          onclick="setKPI('${month}','${item.id}',true,this)">نعم ✓</button>
+        <button class="toggle-btn no ${kpiData[month]?.[item.id]===false?'active':''}"
+          onclick="setKPI('${month}','${item.id}',false,this)">لا ✗</button>
+      </div>
+    </div>`).join('');
+}
+
+function setKPI(month, id, val, btn) {
+  kpiData[month][id] = val;
+  const group = btn.closest('.toggle-group');
+  group.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  updateKPIScores();
+}
+
+function updateKPIMonth() {
+  const m = document.getElementById('kpiMonthSel').value;
+  renderKPIList(m);
+  updateKPIScores();
+}
+
+function updateKPIScores() {
+  const m = document.getElementById('kpiMonthSel')?.value || 'JAN';
+  const vals = Object.values(kpiData[m] || {}).filter(v => v !== null);
+  const yes = vals.filter(v => v === true).length;
+  const no = vals.filter(v => v === false).length;
+  const total = vals.length;
+  document.getElementById('kpi-q-yes').textContent = yes;
+  document.getElementById('kpi-q-no').textContent = no;
+  document.getElementById('kpi-q-score').textContent = total ? Math.round(yes/KPI_ITEMS.length*100)+'%' : '—';
+}
+
+function saveKPIs() {
+  const m = document.getElementById('kpiMonthSel').value;
+  buildKPIChart();
+  alert(`تم حفظ مؤشرات شهر ${m} بنجاح ✓`);
+}
+
+function buildKPIChart() {
+  const scores = MONTHS_EN.map(m => {
+    const vals = Object.values(kpiData[m] || {});
+    const yes = vals.filter(v => v === true).length;
+    return Math.round(yes / KPI_ITEMS.length * 100);
+  });
+  if (kpiChartInstance) kpiChartInstance.destroy();
+  kpiChartInstance = new Chart(document.getElementById('kpiChart'), {
+    type: 'line',
+    data: {
+      labels: MONTHS_EN,
+      datasets: [{
+        label: 'نسبة الامتثال %',
+        data: scores, borderColor: '#1560A8', backgroundColor: 'rgba(21,96,168,0.08)',
+        borderWidth: 2, pointBackgroundColor: '#1560A8', pointRadius: 5,
+        fill: true, tension: 0.35
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => `امتثال: ${ctx.parsed.y}%` } } },
+      scales: { y: { beginAtZero: true, max: 100, ticks: { callback: v => v+'%' } }, x: { grid: { display: false } } }
+    }
+  });
+}
+
+// ==================== W4: ANNUAL PLAN ====================
+const PLAN_ITEMS = [
+  'فحص HPC للمياه','فحص Colilert المياه الشرب','فحص Enterolert المياه الشرب',
+  'فحص Pseudolert المياه الشرب','فحص TTC ترشيح','فحص Endo ترشيح',
+  'فحص Azide ترشيح','مراجعة سجلات الجودة','التدريب الدوري للمختبر',
+];
+const PLAN_GRID = {
+  'فحص HPC للمياه': [1,1,1,1,1,1,1,1,1,1,1,1],
+  'فحص Colilert المياه الشرب': [1,1,1,1,1,1,1,1,1,1,1,1],
+  'فحص Enterolert المياه الشرب': [1,0,1,0,1,0,1,0,1,0,1,0],
+  'فحص Pseudolert المياه الشرب': [1,0,0,1,0,0,1,0,0,1,0,0],
+  'فحص TTC ترشيح': [1,1,1,1,1,1,1,1,1,1,1,1],
+  'فحص Endo ترشيح': [1,1,0,1,1,0,1,1,0,1,1,0],
+  'فحص Azide ترشيح': [0,1,1,0,1,1,0,1,1,0,1,1],
+  'مراجعة سجلات الجودة': [1,1,1,1,1,1,1,1,1,1,1,1],
+  'التدريب الدوري للمختبر': [1,0,0,0,1,0,0,0,1,0,0,1],
+};
+
+function buildAnnualTimeline() {
+  const grid = document.getElementById('annualTimeline');
+  let html = `<div class="tg-header" style="grid-column:1">النشاط</div>`;
+  MONTHS_EN.forEach(m => { html += `<div class="tg-header">${m}</div>`; });
+  PLAN_ITEMS.forEach(item => {
+    html += `<div class="tg-label" style="font-size:0.72rem;">${item}</div>`;
+    const row = PLAN_GRID[item] || Array(12).fill(0);
+    row.forEach(v => { html += `<div class="tg-cell ${v===1?'filled':v===0.5?'partial':'empty'}" title="${item}"></div>`; });
+  });
+  grid.innerHTML = html;
+}
+
+function loadDemoAnnualPlan() {
+  document.getElementById('annualPlanCard').style.display = 'block';
+  buildAnnualTimeline();
+}
+
+function handleAnnualPlan(input) { loadDemoAnnualPlan(); }
+
+// ==================== W5: QUALITY PLAN ====================
+let qualityItems = [
+  { id:1, name:'معايرة الأجهزة', freq:'شهري', owner:'مشرف المختبر', progress:80, status:'جارٍ' },
+  { id:2, name:'مراجعة الإجراءات التشغيلية', freq:'ربع سنوي', owner:'مدير الجودة', progress:100, status:'مكتمل' },
+  { id:3, name:'التحقق من صلاحية الكواشف', freq:'أسبوعي', owner:'محلل المختبر', progress:65, status:'جارٍ' },
+  { id:4, name:'اختبارات الكفاءة البينية', freq:'سنوي', owner:'مشرف المختبر', progress:30, status:'مبكر' },
+  { id:5, name:'مراجعة نتائج التحكم الجودة', freq:'يومي', owner:'المحللون', progress:95, status:'جارٍ' },
+];
+let nextQId = 6;
+
+function buildQualityPlan() {
+  const container = document.getElementById('qualityPlanList');
+  container.innerHTML = qualityItems.map(item => `
+    <div class="inventory-product" id="qitem-${item.id}">
+      <div class="inventory-header">
+        <div>
+          <div style="font-weight:700;color:var(--blue-800);margin-bottom:3px;" contenteditable="true"
+            onblur="updateQItem(${item.id},'name',this.textContent)">${item.name}</div>
+          <div style="font-size:0.8rem;color:var(--gray-400);">
+            التكرار: <input type="text" value="${item.freq}" onchange="updateQItem(${item.id},'freq',this.value)"
+              style="border:none;background:transparent;font-size:0.8rem;color:var(--gray-600);font-family:inherit;width:80px;">
+            | المسؤول: <input type="text" value="${item.owner}" onchange="updateQItem(${item.id},'owner',this.value)"
+              style="border:none;background:transparent;font-size:0.8rem;color:var(--gray-600);font-family:inherit;width:120px;">
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:0.6rem;">
+          <span class="badge ${item.status==='مكتمل'?'badge-success':item.status==='جارٍ'?'badge-blue':'badge-warning'}">${item.status}</span>
+          <button class="btn btn-danger btn-sm btn-icon" onclick="deleteQItem(${item.id})">✕</button>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:0.75rem;">
+        <div style="flex:1;">
+          <div style="display:flex;justify-content:space-between;font-size:0.75rem;color:var(--gray-400);margin-bottom:4px;">
+            <span>التقدم</span><span>${item.progress}%</span>
+          </div>
+          <div class="progress-bar-wrap">
+            <div class="progress-bar ${item.progress===100?'success':item.progress<30?'danger':''}"
+              style="width:${item.progress}%"></div>
+          </div>
+        </div>
+        <input type="range" min="0" max="100" value="${item.progress}" style="width:80px;"
+          oninput="updateQProgress(${item.id},this.value)">
+      </div>
+    </div>`).join('');
+}
+
+function updateQItem(id, field, val) {
+  const item = qualityItems.find(i => i.id===id);
+  if (item) item[field] = val;
+}
+function updateQProgress(id, val) {
+  const item = qualityItems.find(i => i.id===id);
+  if (item) {
+    item.progress = parseInt(val);
+    item.status = item.progress===100?'مكتمل':item.progress<30?'مبكر':'جارٍ';
+    buildQualityPlan();
+  }
+}
+function deleteQItem(id) {
+  qualityItems = qualityItems.filter(i => i.id !== id);
+  buildQualityPlan();
+}
+function addQualityItem() {
+  qualityItems.push({ id: nextQId++, name: 'بند جديد — انقر للتعديل', freq: 'شهري', owner: '—', progress: 0, status: 'مبكر' });
+  buildQualityPlan();
+}
+
+// ==================== W6: ISO ====================
+const ISO_CLAUSES = [
+  { num:'4.1', title:'النزاهة', status:'ok', desc:'المختبر يعمل بشكل مستقل ونزيه. يجب توثيق هيكل إدارة واضح وتحديد مخاطر النزاهة.', gap:null },
+  { num:'5.3', title:'متطلبات الموارد البشرية', status:'partial', desc:'يلزم توثيق مؤهلات جميع المحللين وبرامج تدريبهم. الفجوة: لم يكتمل التحقق من كفاءة شفت 3.', gap:'التحقق من كفاءة محللي الشفت الثالث' },
+  { num:'6.1', title:'متطلبات عمومية للأجهزة', status:'ok', desc:'جميع الأجهزة معرّفة ولها سجلات معايرة. التحقق سنوي مع توثيق قياسات مرجعية معتمدة.', gap:null },
+  { num:'6.4', title:'متطلبات المعدات', status:'gap', desc:'الفجوة: 3 أجهزة لم يتم تسجيل معايرتها في الفترة المحددة. مطلوب تحديث سجلات المعايرة فوراً.', gap:'تحديث سجلات معايرة 3 أجهزة متأخرة' },
+  { num:'7.2', title:'أسلوب الاختبار', status:'ok', desc:'جميع الأساليب موثقة وفق المعيار. يتم مراجعة الطرق سنوياً أو عند وجود تعديلات من المنظمة الدولية.', gap:null },
+  { num:'7.6', title:'ضمان موثوقية النتائج', status:'partial', desc:'تحتاج بعض اختبارات التحكم (QC) إلى توثيق أكثر انتظاماً. الفجوة الجزئية: سجلات Pseudolert غير منتظمة.', gap:'انتظام سجلات التحكم Pseudolert' },
+  { num:'7.7', title:'الإبلاغ عن النتائج', status:'ok', desc:'التقارير تحتوي على جميع المعلومات المطلوبة: تاريخ، رمز عينة، طريقة قياس، نتيجة، قرار الامتثال.', gap:null },
+  { num:'8.7', title:'معالجة العمل غير المطابق', status:'gap', desc:'الفجوة: لا يوجد نظام رسمي لتتبع الإجراءات التصحيحية وإغلاقها. مطلوب إنشاء سجل CAR.', gap:'إنشاء سجل إجراءات تصحيحية CAR' },
+  { num:'8.8', title:'التحسين المستمر', status:'partial', desc:'يُجرى تقييم سنوي للأداء، لكن تحليل اتجاهات البيانات على مدى 12 شهراً غير منتظم.', gap:'تفعيل تحليل الاتجاه الشهري' },
+  { num:'8.9', title:'التدقيق الداخلي', status:'ok', desc:'التدقيق الداخلي يُجرى سنوياً بواسطة مدقق مؤهل. المحاضر محفوظة لمدة 5 سنوات.', gap:null },
+];
+
+function buildISOClauses() {
+  const container = document.getElementById('isoClausesList');
+  container.innerHTML = ISO_CLAUSES.map((c, i) => `
+    <div class="iso-clause" onclick="showISODetail(${i})">
+      <div class="iso-clause-header">
+        <span class="iso-clause-num">${c.num}</span>
+        <span class="iso-clause-title">${c.title}</span>
+        <div class="iso-status ${c.status}" title="${c.status==='ok'?'مستوفٍ':c.status==='gap'?'فجوة':'جزئي'}">
+          ${c.status==='ok'?'✓':c.status==='gap'?'✗':'◑'}
+        </div>
+      </div>
+      ${c.gap ? `<div style="font-size:0.75rem;color:var(--danger);margin-top:6px;padding-right:56px;">⚠ ${c.gap}</div>` : ''}
+    </div>`).join('');
+}
+
+function showISODetail(idx) {
+  const c = ISO_CLAUSES[idx];
+  const statusMap = { ok: 'مستوفٍ', gap: 'فجوة', partial: 'جزئي' };
+  const colorMap = { ok: 'var(--success)', gap: 'var(--danger)', partial: 'var(--warning)' };
+  document.getElementById('isoSidebarContent').innerHTML = `
+    <div style="background:var(--blue-50);border-radius:var(--radius);padding:1rem;margin-bottom:1rem;">
+      <div style="font-size:0.75rem;color:var(--blue-500);font-weight:700;margin-bottom:3px;">البند ${c.num}</div>
+      <div style="font-size:1rem;font-weight:700;color:var(--blue-800);">${c.title}</div>
+      <span class="badge" style="background:${colorMap[c.status]}1a;color:${colorMap[c.status]};margin-top:0.4rem;">${statusMap[c.status]}</span>
+    </div>
+    <p style="line-height:1.8;margin-bottom:1rem;">${c.desc}</p>
+    ${c.gap ? `<div style="background:var(--danger-light);border-radius:8px;padding:0.75rem;font-size:0.82rem;color:var(--danger);">
+      <strong>⚠ الإجراء المطلوب:</strong><br>${c.gap}
+    </div>` : '<div style="background:var(--success-light);border-radius:8px;padding:0.75rem;font-size:0.82rem;color:var(--success);">✓ لا توجد فجوات مكتشفة لهذا البند</div>'}`;
+}
+
+// ==================== W7: INVENTORY ====================
+const PRODUCTS = {
+  idexx: [
+    { name:'HPC', cat:'IDEXX', unit:'Snap Pack', expected:120, actual:98, pkg:'100 snap/box', min:20 },
+    { name:'Colilert', cat:'IDEXX', unit:'Quanti-Tray', expected:200, actual:185, pkg:'200 tray/box', min:40 },
+    { name:'Enterolert', cat:'IDEXX', unit:'Quanti-Tray', expected:80, actual:62, pkg:'100 tray/box', min:15 },
+    { name:'Pseudolert', cat:'IDEXX', unit:'Snap Pack', expected:60, actual:55, pkg:'100 snap/box', min:10 },
+  ],
+  sartorius: [
+    { name:'TTC', cat:'Sartorius', unit:'صحن', expected:150, actual:143, pkg:'100 plate/pack', min:25 },
+    { name:'Endo / Chromogenic', cat:'Sartorius', unit:'صحن', expected:90, actual:71, pkg:'100 plate/pack', min:20 },
+    { name:'Azide', cat:'Sartorius', unit:'صحن', expected:70, actual:68, pkg:'50 plate/pack', min:15 },
+  ]
+};
+
+function buildInventory() {
+  renderInventoryGroup('idexxProducts', PRODUCTS.idexx);
+  renderInventoryGroup('sartoriusProducts', PRODUCTS.sartorius);
+}
+
+function renderInventoryGroup(containerId, products) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = products.map(p => {
+    const pct = Math.round(p.actual / p.expected * 100);
+    const rem = p.actual - p.min;
+    const isLow = rem < 10;
+    return `
+    <div class="inventory-product">
+      <div class="inventory-header">
+        <div>
+          <div class="inventory-name">${p.name} <span class="badge badge-blue" style="margin-right:0.5rem;">${p.cat}</span></div>
+          <div style="font-size:0.75rem;color:var(--gray-400);margin-top:2px;">${p.pkg}</div>
+        </div>
+        <span class="badge ${isLow?'badge-danger':'badge-success'}">${isLow?'⚠ مخزون منخفض':'✓ كافٍ'}</span>
+      </div>
+      <div class="inventory-metrics">
+        <div class="inv-metric"><div class="inv-metric-val">${p.expected}</div><div class="inv-metric-lbl">متوقع</div></div>
+        <div class="inv-metric"><div class="inv-metric-val" style="color:var(--blue-600)">${p.actual}</div><div class="inv-metric-lbl">فعلي</div></div>
+        <div class="inv-metric ${isLow?'stock-alert':'stock-ok'}"><div class="inv-metric-val">${rem}</div><div class="inv-metric-lbl">متبقي فوق الحد</div></div>
+      </div>
+      <div style="margin-top:0.75rem;">
+        <div style="display:flex;justify-content:space-between;font-size:0.75rem;color:var(--gray-400);margin-bottom:4px;">
+          <span>نسبة الاستهلاك</span><span>${pct}%</span>
+        </div>
+        <div class="progress-bar-wrap">
+          <div class="progress-bar ${pct>90?'danger':pct>60?'':'success'}" style="width:${Math.min(pct,100)}%"></div>
+        </div>
+      </div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.75rem;flex-wrap:wrap;">
+        <div class="filter-group">
+          <label class="filter-label" style="font-size:0.7rem;">تحديث الفعلي</label>
+          <div style="display:flex;gap:0.4rem;">
+            <input type="number" class="filter-input" id="inv-${p.name}" value="${p.actual}"
+              style="width:80px;" min="0">
+            <button class="btn btn-primary btn-sm" onclick="updateInvActual('${p.name}', '${containerId}')">تحديث</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function updateInvActual(name, groupId) {
+  const groups = groupId === 'idexxProducts' ? PRODUCTS.idexx : PRODUCTS.sartorius;
+  const product = groups.find(p => p.name === name);
+  const newVal = parseInt(document.getElementById(`inv-${name}`).value);
+  if (product && !isNaN(newVal)) {
+    product.actual = newVal;
+    buildInventory();
+  }
+}
+
+// ==================== W8: REMARKS ====================
+const SECTION_MAP = {
+  w1: ['جدول البيانات','رفع الملف','الفلاتر','مؤشرات الأداء'],
+  w2: ['الرسم البياني الرئيسي','توزيع التحليل','أداء الشفتات','تصدير التقارير'],
+  w3: ['قائمة التحقق','الملاحظات المتعلقة بالجودة','حالات الرفض','السجلات اليومية','سجلات الجودة','حوادث السلامة'],
+  w4: ['الجدول الزمني','خطة العينات','جدول الأشهر'],
+  w5: ['المعايرة','الإجراءات التشغيلية','التحقق من الكواشف','اختبارات الكفاءة'],
+  w6: ['تقرير الامتثال','الفجوات','التوصيات','البنود المستوفاة'],
+  w7: ['IDEXX HPC','IDEXX Colilert','IDEXX Enterolert','IDEXX Pseudolert','Sartorius TTC','Sartorius Endo','Sartorius Azide'],
+};
+
+function updateSubSections() {
+  const win = document.getElementById('rem-window').value;
+  const sec = document.getElementById('rem-section');
+  const options = SECTION_MAP[win] || [];
+  sec.innerHTML = '<option>— اختر القسم —</option>' + options.map(s=>`<option>${s}</option>`).join('');
+}
+
+function saveRemark() {
+  const win = document.getElementById('rem-window').value;
+  const sec = document.getElementById('rem-section').value;
+  const text = document.getElementById('rem-text').value.trim();
+  if (!win || !text) { alert('يرجى اختيار النافذة وكتابة ملاحظة.'); return; }
+  const remark = { id: Date.now(), win, sec, text, date: new Date().toLocaleDateString('ar-SA') };
+  remarks.push(remark);
+  renderRemarks();
+  clearRemarkForm();
+}
+
+function renderRemarks() {
+  document.getElementById('remCount').textContent = `${remarks.length} ملاحظة`;
+  const container = document.getElementById('remarksList');
+  if (!remarks.length) { container.innerHTML = '<p style="color:var(--gray-400);text-align:center;padding:2rem;">لا توجد ملاحظات محفوظة بعد</p>'; return; }
+  container.innerHTML = remarks.map(r => `
+    <div class="remark-pinned">
+      <button class="remark-delete" onclick="deleteRemark(${r.id})">✕</button>
+      <div class="remark-target">📌 ${WINDOW_TITLES[r.win]?.[0] || r.win} — ${r.sec}</div>
+      <div>${r.text}</div>
+      <div style="font-size:0.72rem;color:var(--gray-400);margin-top:6px;">${r.date}</div>
+    </div>`).join('');
+}
+
+function deleteRemark(id) {
+  remarks = remarks.filter(r => r.id !== id);
+  renderRemarks();
+}
+
+function clearRemarkForm() {
+  document.getElementById('rem-window').value = '';
+  document.getElementById('rem-section').innerHTML = '<option>— اختر القسم —</option>';
+  document.getElementById('rem-text').value = '';
+}
+
+// ==================== EXPORT STUBS ====================
+function exportPDF() { alert('تصدير PDF — يتطلب تكامل مع مكتبة jsPDF أو html2canvas على بيئة خادم.'); }
+function exportExcel() {
+  if (!allData.length) { alert('لا توجد بيانات للتصدير.'); return; }
+  const ws = XLSX.utils.json_to_sheet(allData);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'البيانات');
+  XLSX.writeFile(wb, 'laboratory_data.xlsx');
+}
+
+// ==================== CHATBOT ====================
+function toggleChat() {
+  const panel = document.getElementById('chatPanel');
+  panel.classList.toggle('open');
+}
+
+function sendQuick(msg) { document.getElementById('chatInput').value = msg; sendChat(); }
+
+async function sendChat() {
+  const input = document.getElementById('chatInput');
+  const msg = input.value.trim();
+  if (!msg) return;
+  input.value = '';
+  addMsg('user', msg);
+  addTyping();
+
+  const context = buildContext();
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: `أنت مساعد ذكاء اصطناعي متخصص في مختبرات الأحياء الدقيقة وفحص المياه ومعيار ISO/IEC 17025.
+تعمل ضمن نظام إدارة مختبر (LIMS) للمهندس سلطان المالكي.
+بيانات المختبر الحالية: ${context}
+أجب باللغة العربية، بشكل علمي دقيق ومختصر. ارجع دائماً إلى البيانات المتاحة عند الإجابة.`,
+        messages: [{ role: 'user', content: msg }]
+      })
+    });
+    const data = await response.json();
+    removeTyping();
+    const text = data.content?.map(c => c.text||'').join('') || 'عذراً، لم أتمكن من الاستجابة. تأكد من إعداد مفتاح API.';
+    addMsg('bot', text);
+  } catch(err) {
+    removeTyping();
+    addMsg('bot', `أجيب من بيانات المختبر المتاحة:\n\n${getLocalAnswer(msg)}`);
+  }
+}
+
+function buildContext() {
+  const total = allData.length;
+  const sat = allData.filter(r => r.status === 'مرضية').length;
+  return `إجمالي العينات: ${total}, مرضية: ${sat}, غير مرضية: ${total-sat}. الامتثال ISO: 58%. المخزون: Colilert ${PRODUCTS.idexx[1].actual}/${PRODUCTS.idexx[1].expected}.`;
+}
+
+function getLocalAnswer(q) {
+  const ql = q.toLowerCase();
+  if (ql.includes('مخزون') || ql.includes('inventory')) return `مستوى المخزون:\n• Colilert: ${PRODUCTS.idexx[1].actual}/${PRODUCTS.idexx[1].expected} (متوقع)\n• HPC: ${PRODUCTS.idexx[0].actual}/${PRODUCTS.idexx[0].expected}\n• TTC: ${PRODUCTS.sartorius[0].actual}/${PRODUCTS.sartorius[0].expected}`;
+  if (ql.includes('امتثال') || ql.includes('iso')) return 'معدل الامتثال الكلي لـ ISO/IEC 17025: 58%\n• بنود مستوفاة: 7\n• بنود جزئية: 3\n• فجوات: 2 (المعايرة + CAR)';
+  if (ql.includes('عينة') || ql.includes('نتيجة')) return allData.length ? `إجمالي ${allData.length} سجل، منها ${allData.filter(r=>r.status==='مرضية').length} مرضية (${Math.round(allData.filter(r=>r.status==='مرضية').length/allData.length*100)}%)` : 'لم يتم رفع بيانات بعد.';
+  return 'يمكنني الإجابة عن أسئلة المخزون، الامتثال لـ ISO، نتائج الفحوصات، والأحياء الدقيقة. ما الذي تود معرفته بالتحديد؟';
+}
+
+function addMsg(role, text) {
+  const msgs = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = `chat-msg ${role}`;
+  div.textContent = text;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function addTyping() {
+  const msgs = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = 'chat-msg bot';
+  div.id = 'typing-indicator';
+  div.innerHTML = '<div class="chat-typing"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>';
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function removeTyping() {
+  const el = document.getElementById('typing-indicator');
+  if (el) el.remove();
+}
+</script>
+</body>
+</html>
